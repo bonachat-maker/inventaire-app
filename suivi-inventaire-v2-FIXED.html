@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suivi d'Inventaire</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --primary: #2563EB; --primary-dark: #1D4ED8; --primary-light: #EFF6FF;
+      --success: #16A34A; --success-light: #F0FDF4;
+      --danger: #DC2626; --danger-light: #FEF2F2;
+      --warning: #D97706; --warning-light: #FFFBEB;
+      --gray-50: #F9FAFB; --gray-100: #F3F4F6; --gray-200: #E5E7EB;
+      --gray-300: #D1D5DB; --gray-400: #9CA3AF; --gray-500: #6B7280;
+      --gray-600: #4B5563; --gray-700: #374151; --gray-800: #1F2937;
+      --border-radius: 12px;
+      --shadow: 0 1px 3px rgba(0,0,0,.1), 0 1px 2px rgba(0,0,0,.06);
+      --shadow-md: 0 4px 6px -1px rgba(0,0,0,.1);
+      --shadow-lg: 0 10px 15px -3px rgba(0,0,0,.1), 0 4px 6px -2px rgba(0,0,0,.05);
+    }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: var(--gray-100); color: var(--gray-800); min-height: 100vh; }
+    header { background: linear-gradient(135deg, #1e3a8a 0%, #2563EB 100%); color: white; padding: 0 24px; height: 64px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,.2); position: sticky; top: 0; z-index: 100; }
+    header .logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+    header .logo-icon { width: 36px; height: 36px; background: rgba(255,255,255,.2); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .nav-tabs { display: flex; gap: 4px; }
+    .nav-tab { padding: 8px 18px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all .2s; background: rgba(255,255,255,.1); color: rgba(255,255,255,.8); }
+    .nav-tab:hover { background: rgba(255,255,255,.2); color: white; }
+    .nav-tab.active { background: white; color: var(--primary); }
+    .logout-btn { background: rgba(255,255,255,.1); border: 1.5px solid rgba(255,255,255,.3); color: white; padding: 6px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all .2s; }
+    .logout-btn:hover { background: rgba(255,255,255,.2); }
+    main { max-width: 960px; margin: 0 auto; padding: 32px 20px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card { background: white; border-radius: var(--border-radius); box-shadow: var(--shadow); padding: 28px; margin-bottom: 20px; }
+    .card-title { font-size: 17px; font-weight: 700; color: var(--gray-800); margin-bottom: 20px; display: flex; align-items: center; gap: 10px; }
+    .card-title .icon { width: 34px; height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 17px; background: var(--primary-light); }
+    .form-group { margin-bottom: 18px; }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--gray-500); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em; }
+    select, input[type="text"], input[type="password"], input[type="number"], input[type="date"], textarea { width: 100%; padding: 10px 14px; border: 1.5px solid var(--gray-200); border-radius: 8px; font-size: 15px; color: var(--gray-800); background: white; transition: border-color .2s; font-family: inherit; }
+    select:focus, input:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+    textarea { resize: vertical; min-height: 80px; }
+    .action-toggle { display: flex; gap: 12px; }
+    .action-option { flex: 1; position: relative; }
+    .action-option input[type="radio"] { position: absolute; opacity: 0; width: 0; }
+    .action-label { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 16px 10px; border: 2px solid var(--gray-200); border-radius: 10px; cursor: pointer; transition: all .2s; text-align: center; }
+    .action-option input[type="radio"]:checked + .action-label { border-color: var(--primary); background: var(--primary-light); }
+    .action-option.return input[type="radio"]:checked + .action-label { border-color: var(--success); background: var(--success-light); }
+    .action-label .action-icon { font-size: 26px; }
+    .action-label .action-name { font-weight: 700; font-size: 15px; }
+    .action-label .action-desc { font-size: 12px; color: var(--gray-500); }
+    .qty-input { display: flex; align-items: center; gap: 8px; width: fit-content; }
+    .qty-btn { width: 36px; height: 36px; border: 1.5px solid var(--gray-200); border-radius: 8px; background: white; cursor: pointer; font-size: 20px; display: flex; align-items: center; justify-content: center; transition: all .2s; line-height: 1; }
+    .qty-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .qty-display { width: 56px; text-align: center; font-size: 16px; font-weight: 700; border: 1.5px solid var(--gray-200); border-radius: 8px; padding: 6px; }
+    .btn { padding: 11px 22px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all .2s; display: inline-flex; align-items: center; gap: 7px; }
+    .btn-primary { background: var(--primary); color: white; width: 100%; justify-content: center; margin-top: 8px; font-size: 15px; }
+    .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); box-shadow: var(--shadow-md); }
+    .btn-sm { padding: 6px 12px; font-size: 13px; border-radius: 6px; }
+    .btn-outline { background: white; border: 1.5px solid var(--gray-200); color: var(--gray-700); }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-danger:hover { background: #b91c1c; }
+    #toast { position: fixed; bottom: 24px; right: 24px; padding: 14px 20px; border-radius: 10px; color: white; font-weight: 600; font-size: 14px; z-index: 9999; display: flex; align-items: center; gap: 8px; box-shadow: var(--shadow-lg); transform: translateX(200%); transition: transform .3s ease; max-width: 320px; }
+    #toast.show { transform: translateX(0); }
+    #toast.success { background: var(--success); }
+    #toast.error { background: var(--danger); }
+    #toast.info { background: var(--primary); }
+    .success-banner { display: none; background: var(--success-light); border: 1.5px solid #86EFAC; border-radius: 10px; padding: 20px; margin-bottom: 20px; text-align: center; animation: fadeIn .3s ease; }
+    .success-banner.show { display: block; }
+    .success-banner .s-icon { font-size: 36px; margin-bottom: 8px; }
+    .success-banner .s-title { font-size: 17px; font-weight: 700; color: var(--success); margin-bottom: 4px; }
+    .success-banner .s-text { font-size: 14px; color: var(--gray-600); }
+    #pin-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 55vh; }
+    .pin-card { background: white; border-radius: var(--border-radius); box-shadow: var(--shadow-lg); padding: 40px 36px; width: 100%; max-width: 340px; text-align: center; }
+    .pin-icon { font-size: 48px; margin-bottom: 12px; }
+    .pin-title { font-size: 20px; font-weight: 800; margin-bottom: 4px; }
+    .pin-subtitle { font-size: 14px; color: var(--gray-500); margin-bottom: 24px; }
+    .pin-dots { display: flex; justify-content: center; gap: 14px; margin-bottom: 28px; }
+    .pin-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--gray-300); transition: all .2s; }
+    .pin-dot.filled { background: var(--primary); border-color: var(--primary); transform: scale(1.2); }
+    .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .pin-key { padding: 16px; border: 1.5px solid var(--gray-200); border-radius: 10px; background: white; font-size: 20px; font-weight: 600; cursor: pointer; transition: all .15s; }
+    .pin-key:hover { background: var(--primary-light); border-color: var(--primary); color: var(--primary); }
+    .pin-key:active { transform: scale(.94); }
+    .pin-key.empty { border: none; cursor: default; background: none; }
+    .pin-key.delete { font-size: 15px; color: var(--gray-500); }
+    .pin-error { color: var(--danger); font-size: 13px; margin-top: 14px; height: 18px; font-weight: 600; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: 20px; }
+    .stat-card { background: white; border-radius: var(--border-radius); padding: 18px; box-shadow: var(--shadow); text-align: center; }
+    .stat-card .stat-value { font-size: 34px; font-weight: 800; color: var(--primary); line-height: 1; }
+    .stat-card .stat-label { font-size: 11px; color: var(--gray-500); margin-top: 6px; text-transform: uppercase; letter-spacing: .06em; }
+    .table-container { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    thead tr { background: var(--gray-50); }
+    th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--gray-500); border-bottom: 1.5px solid var(--gray-200); white-space: nowrap; }
+    td { padding: 12px 14px; border-bottom: 1px solid var(--gray-100); color: var(--gray-700); }
+    tr:hover td { background: var(--gray-50); }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .badge-blue { background: var(--primary-light); color: var(--primary); }
+    .badge-green { background: var(--success-light); color: var(--success); }
+    .badge-gray { background: var(--gray-100); color: var(--gray-600); }
+    .sub-tabs { display: flex; gap: 4px; border-bottom: 2px solid var(--gray-200); margin-bottom: 20px; overflow-x: auto; }
+    .sub-tab { padding: 10px 18px; border: none; background: none; cursor: pointer; font-size: 14px; font-weight: 500; color: var(--gray-500); border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; white-space: nowrap; }
+    .sub-tab:hover { color: var(--primary); }
+    .sub-tab.active { color: var(--primary); border-bottom-color: var(--primary); }
+    .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-bar select, .filter-bar input { width: auto; flex: 1; min-width: 130px; font-size: 13px; padding: 8px 12px; }
+    .inventory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+    .inventory-item { background: white; border-radius: 10px; padding: 16px; box-shadow: var(--shadow); border-left: 4px solid var(--gray-200); }
+    .inventory-item.available { border-left-color: var(--success); }
+    .inventory-item.partial { border-left-color: var(--warning); }
+    .inventory-item.full { border-left-color: var(--danger); }
+    .inventory-item .item-name { font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+    .inventory-item .item-status { font-size: 13px; }
+    .inventory-item .item-borrowers { font-size: 12px; color: var(--gray-500); margin-top: 5px; line-height: 1.5; }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .list-items { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+    .list-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border: 1.5px solid var(--gray-200); border-radius: 8px; font-size: 14px; }
+    .add-item-form { display: flex; gap: 8px; margin-top: 12px; }
+    .add-item-form input { flex: 1; }
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
+    .section-header .card-title { margin: 0; }
+    .empty-state { text-align: center; padding: 36px 20px; color: var(--gray-400); }
+    .empty-state .e-icon { font-size: 44px; margin-bottom: 10px; }
+    .empty-state .e-title { font-size: 15px; font-weight: 600; color: var(--gray-500); }
+    .empty-state .e-desc { font-size: 13px; margin-top: 4px; }
+    .footer-note { text-align: center; color: var(--gray-400); font-size: 12px; margin-top: 28px; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-in { animation: fadeIn .25s ease; }
+    @keyframes shake { 0%,100%{transform:translateX(0)} 20%{transform:translateX(-8px)} 40%{transform:translateX(8px)} 60%{transform:translateX(-5px)} 80%{transform:translateX(5px)} }
+    @media (max-width: 600px) { .settings-grid { grid-template-columns: 1fr; } .action-toggle { flex-direction: column; } header .logo span { display: none; } main { padding: 20px 14px; } }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo"><div class="logo-icon">📦</div><span>Suivi Inventaire</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showSection('employe', this)">👤 Employé</button>
+    <button class="nav-tab" onclick="showSection('manager', this)">🔐 Manager</button>
+  </div>
+  <button class="logout-btn" id="logout-btn" style="display:none" onclick="managerLogout()">↩ Déconnexion</button>
+</header>
+
+<main>
+  <div id="toast"></div>
+
+  <div id="section-employe" class="section active">
+    <div id="success-banner" class="success-banner">
+      <div class="s-icon">✅</div>
+      <div class="s-title" id="success-title"></div>
+      <div class="s-text" id="success-text"></div>
+    </div>
+    <div class="card animate-in">
+      <div class="card-title"><div class="icon">📋</div>Formulaire de matériel</div>
+      <form id="employee-form" onsubmit="submitForm(event)">
+        <div class="form-group"><label>Employé</label><select id="employee-select" required><option value="">— Sélectionnez votre nom —</option></select></div>
+        <div class="form-group"><label>Type de matériel</label><select id="equipment-select" required><option value="">— Sélectionnez le matériel —</option></select></div>
+        <div class="form-group"><label>Quantité</label><div class="qty-input"><button type="button" class="qty-btn" onclick="changeQty(-1)">−</button><input type="number" class="qty-display" id="qty-input" value="1" min="1" max="20" readonly><button type="button" class="qty-btn" onclick="changeQty(1)">+</button></div></div>
+        <div class="form-group"><label>Action</label><div class="action-toggle"><div class="action-option"><input type="radio" id="action-borrow" name="action" value="emprunt" checked><label for="action-borrow" class="action-label"><span class="action-icon">📤</span><span class="action-name">Emprunt</span><span class="action-desc">Je prends le matériel</span></label></div><div class="action-option return"><input type="radio" id="action-return" name="action" value="rendu"><label for="action-return" class="action-label"><span class="action-icon">📥</span><span class="action-name">Rendu</span><span class="action-desc">Je rends le matériel</span></label></div></div></div>
+        <div class="form-group"><label>Notes (optionnel)</label><textarea id="notes-input" placeholder="Ex : clé bureau 3, voiture…"></textarea></div>
+        <button type="submit" class="btn btn-primary">✅ Valider</button>
+      </form>
+    </div>
+    <p class="footer-note">Toutes les transactions sont archivées et consultables par les managers.</p>
+  </div>
+
+  <div id="section-manager" class="section">
+    <div id="pin-screen">
+      <div class="pin-card animate-in">
+        <div class="pin-icon">🔐</div><div class="pin-title">Espace Manager</div><div class="pin-subtitle">Saisissez votre code PIN à 4 chiffres</div>
+        <div class="pin-dots"><div class="pin-dot" id="dot-0"></div><div class="pin-dot" id="dot-1"></div><div class="pin-dot" id="dot-2"></div><div class="pin-dot" id="dot-3"></div></div>
+        <div class="pin-keypad">
+          <button class="pin-key" onclick="pinPress('1')">1</button><button class="pin-key" onclick="pinPress('2')">2</button><button class="pin-key" onclick="pinPress('3')">3</button>
+          <button class="pin-key" onclick="pinPress('4')">4</button><button class="pin-key" onclick="pinPress('5')">5</button><button class="pin-key" onclick="pinPress('6')">6</button>
+          <button class="pin-key" onclick="pinPress('7')">7</button><button class="pin-key" onclick="pinPress('8')">8</button><button class="pin-key" onclick="pinPress('9')">9</button>
+          <button class="pin-key empty"></button><button class="pin-key" onclick="pinPress('0')">0</button><button class="pin-key delete" onclick="pinDelete()">⌫</button>
+        </div>
+        <div class="pin-error" id="pin-error"></div>
+      </div>
+    </div>
+
+    <div id="manager-dashboard" style="display:none">
+      <div class="stats-grid" id="stats-grid"></div>
+      <div class="sub-tabs">
+        <button class="sub-tab active" onclick="showSubTab('inventaire', this)">📊 Inventaire</button>
+        <button class="sub-tab" onclick="showSubTab('historique', this)">📋 Historique</button>
+        <button class="sub-tab" onclick="showSubTab('parametres', this)">⚙️ Paramètres</button>
+      </div>
+
+      <div id="subtab-inventaire">
+        <div class="card"><div class="card-title"><div class="icon">📦</div>État du stock</div><div class="inventory-grid" id="inventory-grid"></div></div>
+        <div class="card"><div class="card-title"><div class="icon">👥</div>Matériel sorti</div><div class="table-container"><table><thead><tr><th>Employé</th><th>Matériel</th><th>Qté</th><th>Depuis</th><th>Notes</th></tr></thead><tbody id="current-tbody"></tbody></table></div></div>
+      </div>
+
+      <div id="subtab-historique" style="display:none">
+        <div class="card"><div class="section-header"><div class="card-title"><div class="icon">📋</div>Historique</div><button class="btn btn-outline btn-sm" onclick="exportCSV()">⬇️ Export CSV</button></div>
+          <div class="filter-bar"><select id="filter-employee" onchange="renderHistory()"><option value="">Tous</option></select><select id="filter-equipment" onchange="renderHistory()"><option value="">Tous</option></select><select id="filter-action" onchange="renderHistory()"><option value="">Tous</option><option value="emprunt">Emprunt</option><option value="rendu">Rendu</option></select><input type="date" id="filter-date" onchange="renderHistory()"></div>
+          <div class="table-container"><table><thead><tr><th>Date</th><th>Employé</th><th>Matériel</th><th>Qté</th><th>Action</th><th>Notes</th></tr></thead><tbody id="history-tbody"></tbody></table></div>
+        </div>
+      </div>
+
+      <div id="subtab-parametres" style="display:none">
+        <div class="settings-grid">
+          <div class="card"><div class="card-title"><div class="icon">👤</div>Employés</div><div class="list-items" id="employees-list"></div><div class="add-item-form"><input type="text" id="new-employee" placeholder="Nom" onkeydown="if(event.key==='Enter'){addEmployee();}"><button class="btn btn-primary btn-sm" style="margin:0;width:auto" onclick="addEmployee()">+ Ajouter</button></div></div>
+          <div class="card"><div class="card-title"><div class="icon">📦</div>Matériel</div><div class="list-items" id="equipment-list"></div><div class="add-item-form"><input type="text" id="new-equipment" placeholder="Nom" onkeydown="if(event.key==='Enter'){addEquipment();}"><button class="btn btn-primary btn-sm" style="margin:0;width:auto" onclick="addEquipment()">+ Ajouter</button></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbw1sDDJarDGIUq1bYGcK1HjIMviN9xMZpJf_Z8DafxvnwgMYSFwza1MLU0qF06cvYys/exec';
+
+let data = { employees: [], equipment: [], transactions: [], pin: '1234' };
+let managerAuthenticated = false, pinBuffer = '';
+
+async function callAPI(method, payload = null) {
+  try {
+    const url = API_URL + '?method=' + method;
+    const opts = { method: 'POST', headers: { 'Content-Type': 'application/json' } };
+    if (payload) opts.body = JSON.stringify(payload);
+    const res = await fetch(url, opts);
+    const json = await res.json();
+    if (!json.success) { console.error('API error:', json.error); return null; }
+    return json.data;
+  } catch (err) { console.error('Network error:', err); showToast('Erreur réseau', 'error'); return null; }
+}
+
+async function loadData() {
+  const [emps, eqs, txs] = await Promise.all([callAPI('getEmployees'), callAPI('getEquipment'), callAPI('getTransactions')]);
+  if (emps) data.employees = emps;
+  if (eqs) data.equipment = eqs.map(e => e.name);
+  if (txs) data.transactions = txs || [];
+  populateEmployeeForm();
+  console.log('✅ Données chargées', { employees: data.employees.length, equipment: data.equipment.length, transactions: data.transactions.length });
+}
+
+function showSection(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('section-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (name === 'manager') { if (managerAuthenticated) showManagerDashboard(); else showPinScreen(); }
+  document.getElementById('logout-btn').style.display = (name === 'manager' && managerAuthenticated) ? 'block' : 'none';
+}
+
+function populateEmployeeForm() {
+  const empSel = document.getElementById('employee-select');
+  const eqSel = document.getElementById('equipment-select');
+  empSel.innerHTML = '<option value="">— Sélectionnez votre nom —</option>';
+  eqSel.innerHTML = '<option value="">— Sélectionnez le matériel —</option>';
+  data.employees.forEach(e => empSel.innerHTML += `<option value="${e}">${e}</option>`);
+  data.equipment.forEach(e => eqSel.innerHTML += `<option value="${e}">${e}</option>`);
+}
+
+function changeQty(delta) {
+  const inp = document.getElementById('qty-input');
+  let v = parseInt(inp.value) + delta;
+  inp.value = Math.min(20, Math.max(1, v));
+}
+
+async function submitForm(e) {
+  e.preventDefault();
+  const employee = document.getElementById('employee-select').value;
+  const equipment = document.getElementById('equipment-select').value;
+  const qty = parseInt(document.getElementById('qty-input').value);
+  const action = document.querySelector('input[name="action"]:checked').value;
+  const notes = document.getElementById('notes-input').value.trim();
+
+  if (!employee || !equipment) { showToast('Remplissez tous les champs', 'error'); return; }
+
+  const tx = { timestamp: new Date().toISOString(), employee, equipment, qty, action, notes };
+  const result = await callAPI('addTransaction', tx);
+  if (!result) { showToast('Erreur', 'error'); return; }
+
+  document.getElementById('success-title').textContent = `${employee} a ${action === 'emprunt' ? 'emprunté' : 'rendu'} ${qty}× ${equipment}`;
+  document.getElementById('success-text').textContent = formatDate(tx.timestamp);
+  document.getElementById('success-banner').classList.add('show');
+  setTimeout(() => document.getElementById('success-banner').classList.remove('show'), 6000);
+  document.getElementById('employee-form').reset();
+  document.getElementById('qty-input').value = 1;
+}
+
+function getCurrentStock(emp, eq) {
+  let n = 0;
+  data.transactions.forEach(tx => { if (tx.employee === emp && tx.equipment === eq) n += (tx.action === 'emprunt' ? tx.qty : -tx.qty); });
+  return Math.max(0, n);
+}
+
+function showPinScreen() {
+  document.getElementById('pin-screen').style.display = 'flex';
+  document.getElementById('manager-dashboard').style.display = 'none';
+  pinBuffer = '';
+  updatePinDots();
+}
+
+async function showManagerDashboard() {
+  document.getElementById('pin-screen').style.display = 'none';
+  document.getElementById('manager-dashboard').style.display = 'block';
+  document.getElementById('logout-btn').style.display = 'block';
+  renderDashboard();
+}
+
+function pinPress(d) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += d;
+  updatePinDots();
+  if (pinBuffer.length === 4) setTimeout(checkPin, 150);
+}
+
+function pinDelete() { pinBuffer = pinBuffer.slice(0, -1); updatePinDots(); document.getElementById('pin-error').textContent = ''; }
+
+function updatePinDots() { for (let i = 0; i < 4; i++) document.getElementById('dot-' + i).classList.toggle('filled', i < pinBuffer.length); }
+
+function checkPin() {
+  if (pinBuffer === data.pin) { managerAuthenticated = true; showManagerDashboard(); }
+  else { document.getElementById('pin-error').textContent = '❌ Code incorrect'; pinBuffer = ''; updatePinDots(); }
+}
+
+function managerLogout() { managerAuthenticated = false; document.getElementById('logout-btn').style.display = 'none'; showPinScreen(); }
+
+async function renderDashboard() {
+  await loadData();
+  renderStats();
+  renderInventory();
+  renderCurrentBorrows();
+  populateFilters();
+  renderHistory();
+  renderSettings();
+}
+
+function renderStats() {
+  const today = new Date().toDateString();
+  const todayCount = data.transactions.filter(tx => new Date(tx.timestamp).toDateString() === today).length;
+  let totalOut = 0;
+  data.employees.forEach(emp => data.equipment.forEach(eq => { totalOut += getCurrentStock(emp, eq); }));
+  document.getElementById('stats-grid').innerHTML = `
+    <div class="stat-card"><div class="stat-value">${data.transactions.length}</div><div class="stat-label">Transactions</div></div>
+    <div class="stat-card"><div class="stat-value">${todayCount}</div><div class="stat-label">Aujourd'hui</div></div>
+    <div class="stat-card"><div class="stat-value">${totalOut}</div><div class="stat-label">Sortis</div></div>
+    <div class="stat-card"><div class="stat-value">${data.employees.length}</div><div class="stat-label">Employés</div></div>
+  `;
+}
+
+function renderInventory() {
+  const grid = document.getElementById('inventory-grid');
+  if (!data.equipment.length) { grid.innerHTML = '<p style="color:var(--gray-400)">Aucun matériel</p>'; return; }
+  grid.innerHTML = data.equipment.map(eq => {
+    let totalOut = 0, borrowers = [];
+    data.employees.forEach(emp => {
+      const q = getCurrentStock(emp, eq);
+      if (q > 0) { totalOut += q; borrowers.push(`${emp}${q > 1 ? ' ×'+q : ''}`); }
+    });
+    const cls = totalOut === 0 ? 'available' : borrowers.length <= 2 ? 'partial' : 'full';
+    const stat = totalOut === 0 ? '✅ Disponible' : `⚠️ ${totalOut} sorti`;
+    return `<div class="inventory-item ${cls}"><div class="item-name">📦 ${eq}</div><div class="item-status">${stat}</div>${borrowers.length ? `<div class="item-borrowers">${borrowers.join('<br>')}</div>` : ''}</div>`;
+  }).join('');
+}
+
+function renderCurrentBorrows() {
+  const tbody = document.getElementById('current-tbody');
+  const rows = [];
+  data.employees.forEach(emp => {
+    data.equipment.forEach(eq => {
+      const q = getCurrentStock(emp, eq);
+      if (q > 0) { const last = data.transactions.find(tx => tx.employee === emp && tx.equipment === eq && tx.action === 'emprunt'); rows.push({ emp, eq, q, last }); }
+    });
+  });
+  if (!rows.length) { tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:20px">Aucun matériel emprunté</td></tr>`; return; }
+  tbody.innerHTML = rows.map(r => `<tr><td><strong>${r.emp}</strong></td><td>${r.eq}</td><td><span class="badge badge-blue">×${r.q}</span></td><td style="font-size:13px">${r.last ? formatDate(r.last.timestamp) : '—'}</td><td style="font-size:13px">${r.last?.notes || '—'}</td></tr>`).join('');
+}
+
+function renderHistory() {
+  const tbody = document.getElementById('history-tbody');
+  const fEmp = document.getElementById('filter-employee')?.value || '';
+  const fEq = document.getElementById('filter-equipment')?.value || '';
+  const fAction = document.getElementById('filter-action')?.value || '';
+  const fDate = document.getElementById('filter-date')?.value || '';
+  let txs = [...data.transactions];
+  if (fEmp) txs = txs.filter(t => t.employee === fEmp);
+  if (fEq) txs = txs.filter(t => t.equipment === fEq);
+  if (fAction) txs = txs.filter(t => t.action === fAction);
+  if (fDate) txs = txs.filter(t => t.timestamp.startsWith(fDate));
+  if (!txs.length) { tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px">Aucune transaction</td></tr>`; return; }
+  tbody.innerHTML = txs.map(tx => `<tr><td style="font-size:12px">${formatDate(tx.timestamp)}</td><td><strong>${tx.employee}</strong></td><td>${tx.equipment}</td><td>×${tx.qty}</td><td><span class="badge ${tx.action === 'emprunt' ? 'badge-blue' : 'badge-green'}">${tx.action === 'emprunt' ? '📤 Emprunt' : '📥 Rendu'}</span></td><td style="font-size:12px">${tx.notes || '—'}</td></tr>`).join('');
+}
+
+function populateFilters() {
+  const fe = document.getElementById('filter-employee');
+  const feq = document.getElementById('filter-equipment');
+  if (!fe || !feq) return;
+  const se = fe.value, seq = feq.value;
+  fe.innerHTML = '<option value="">Tous les employés</option>' + data.employees.map(e => `<option value="${e}" ${e===se?'selected':''}>${e}</option>`).join('');
+  feq.innerHTML = '<option value="">Tout le matériel</option>' + data.equipment.map(e => `<option value="${e}" ${e===seq?'selected':''}>${e}</option>`).join('');
+}
+
+function renderSettings() {
+  const empList = document.getElementById('employees-list');
+  empList.innerHTML = !data.employees.length ? '<p style="color:var(--gray-400);font-size:13px">Aucun employé</p>' : data.employees.map(e => `<div class="list-item"><span>👤 ${e}</span><button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:#FECACA;padding:4px 10px" onclick="removeEmployee('${e}')">✕</button></div>`).join('');
+  const eqList = document.getElementById('equipment-list');
+  eqList.innerHTML = !data.equipment.length ? '<p style="color:var(--gray-400);font-size:13px">Aucun matériel</p>' : data.equipment.map(e => `<div class="list-item"><span>📦 ${e}</span><button class="btn btn-outline btn-sm" style="color:var(--danger);border-color:#FECACA;padding:4px 10px" onclick="removeEquipment('${e}')">✕</button></div>`).join('');
+}
+
+function showSubTab(name, btn) {
+  ['inventaire','historique','parametres'].forEach(t => { document.getElementById('subtab-' + t).style.display = t === name ? 'block' : 'none'; });
+  document.querySelectorAll('.sub-tab').forEach(t => t.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (name === 'historique') { populateFilters(); renderHistory(); }
+  else if (name === 'parametres') renderSettings();
+}
+
+async function addEmployee() {
+  const inp = document.getElementById('new-employee');
+  const n = inp.value.trim();
+  if (!n || data.employees.includes(n)) { showToast('Nom vide ou existe', 'error'); return; }
+  const result = await callAPI('addEmployee', { name: n });
+  if (!result) { showToast('Erreur', 'error'); return; }
+  data.employees.push(n);
+  inp.value = '';
+  renderSettings();
+  populateEmployeeForm();
+  showToast(`${n} ajouté`, 'success');
+}
+
+async function removeEmployee(name) {
+  if (!confirm(`Supprimer "${name}" ?`)) return;
+  const result = await callAPI('removeEmployee', { name });
+  if (!result) { showToast('Erreur', 'error'); return; }
+  data.employees = data.employees.filter(e => e !== name);
+  renderSettings();
+  populateEmployeeForm();
+  showToast('Supprimé', 'info');
+}
+
+async function addEquipment() {
+  const inp = document.getElementById('new-equipment');
+  const n = inp.value.trim();
+  if (!n || data.equipment.includes(n)) { showToast('Nom vide ou existe', 'error'); return; }
+  const result = await callAPI('addEquipment', { name: n, maxStock: 1 });
+  if (!result) { showToast('Erreur', 'error'); return; }
+  data.equipment.push(n);
+  inp.value = '';
+  renderSettings();
+  populateEmployeeForm();
+  showToast(`${n} ajouté`, 'success');
+}
+
+async function removeEquipment(name) {
+  if (!confirm(`Supprimer "${name}" ?`)) return;
+  const result = await callAPI('removeEquipment', { name });
+  if (!result) { showToast('Erreur', 'error'); return; }
+  data.equipment = data.equipment.filter(e => e !== name);
+  renderSettings();
+  populateEmployeeForm();
+  showToast('Supprimé', 'info');
+}
+
+function formatDate(iso) { const d = new Date(iso); return d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}); }
+
+function exportCSV() {
+  const h = ['Date','Heure','Employé','Matériel','Qté','Action','Notes'];
+  const rows = data.transactions.map(tx => { const d = new Date(tx.timestamp); return [d.toLocaleDateString('fr-FR'), d.toLocaleTimeString('fr-FR', {hour:'2-digit',minute:'2-digit'}), tx.employee, tx.equipment, tx.qty, tx.action === 'emprunt' ? 'Emprunt' : 'Rendu', tx.notes || ''].map(v => `"${String(v).replace(/"/g,'""')}"`).join(','); });
+  const csv = '\ufeff' + [h.join(','), ...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
+  a.download = `inventaire_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+  showToast('Exporté', 'success');
+}
+
+let toastTimer;
+function showToast(msg, type = 'info') {
+  const t = document.getElementById('toast');
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  t.className = `show ${type}`;
+  t.innerHTML = `${icons[type]} ${msg}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.className = '', 3200);
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  console.log('🔌 Application prête. API:', API_URL.includes('script.google.com') ? '✅ Configurée' : '❌ À configurer');
+  await loadData();
+});
+
+document.addEventListener('keydown', e => {
+  if (!managerAuthenticated && document.getElementById('section-manager').classList.contains('active')) {
+    if (/^\d$/.test(e.key)) pinPress(e.key);
+    else if (e.key === 'Backspace') pinDelete();
+  }
+});
+</script>
+</body>
+</html>
